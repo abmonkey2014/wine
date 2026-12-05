@@ -74,8 +74,9 @@ static NSUInteger style_mask_for_features(const struct macdrv_window_features* w
     if (wf->title_bar)
     {
         style_mask = NSWindowStyleMaskTitled;
-        if (wf->close_button) style_mask |= NSWindowStyleMaskClosable;
-        if (wf->minimize_button) style_mask |= NSWindowStyleMaskMiniaturizable;
+        /* Always enable macOS-style window buttons for native appearance */
+        style_mask |= NSWindowStyleMaskClosable;
+        style_mask |= NSWindowStyleMaskMiniaturizable;
         if (wf->resizable || wf->maximize_button) style_mask |= NSWindowStyleMaskResizable;
         if (wf->utility) style_mask |= NSWindowStyleMaskUtilityWindow;
     }
@@ -916,6 +917,13 @@ static inline BOOL stage_manager_enabled(void)
         [window setDelegate:window];
         [window setBackgroundColor:[NSColor clearColor]];
         [window setOpaque:NO];
+
+        /* macOS-native window appearance */
+        if (@available(macOS 10.14, *)) {
+            [window setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameAqua]];
+        }
+        [window setMovableByWindowBackground:YES];
+        [window setAutorecalculatesKeyViewLoop:YES];
         window.hwnd = hwnd;
         window.queue = queue;
         window->savedContentMinSize = NSZeroSize;
@@ -1002,6 +1010,23 @@ static inline BOOL stage_manager_enabled(void)
             [[self standardWindowButton:NSWindowZoomButton] setEnabled:!self.disabled];
         if ([self collectionBehavior] & NSWindowCollectionBehaviorFullScreenPrimary)
             [[self standardWindowButton:NSWindowFullScreenButton] setEnabled:!self.disabled];
+
+        /* macOS-style window button coloring (traffic lights) */
+        if (@available(macOS 10.14, *)) {
+            NSButton *closeButton = [self standardWindowButton:NSWindowCloseButton];
+            NSButton *minButton = [self standardWindowButton:NSWindowMiniaturizeButton];
+            NSButton *zoomButton = [self standardWindowButton:NSWindowZoomButton];
+
+            if (closeButton) {
+                closeButton.cell.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+            }
+            if (minButton) {
+                minButton.cell.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+            }
+            if (zoomButton) {
+                zoomButton.cell.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+            }
+        }
 
         if ([self preventResizing])
         {
